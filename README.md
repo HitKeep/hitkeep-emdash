@@ -6,9 +6,14 @@ Source is available at [HitKeep/hitkeep-emdash](https://github.com/HitKeep/hitke
 
 ## Compatibility
 
-Tested: EmDash **1.3.1**, Astro **7.4.1**, `@astrojs/node` **11.1.9**, `@astrojs/react` **7.1.0**, React/React DOM **19.3.1**, Node **24.19.0**. The peer dependency is deliberately exact. Other releases are unverified. Astro ClientRouter acceptance currently fails: the official hosted tracker emitted an extra pageview for the old route during navigation. Use full-document navigation for this candidate; client navigation needs an upstream tracker fix before release.
+The plugin pins EmDash **1.8.0**. Both local fixtures use Astro **7.5.2**, `@astrojs/react` **7.1.10**, React **19.3.1** and Node **24.22.3**.
 
-Cloudflare server rendering and packaged host checks are also tested locally with EmDash **1.3.1**, Astro **7.3.2**, `@astrojs/cloudflare` **14.3.0**, `@astrojs/react` **7.0.0**, React/React DOM **19.3.1**, Kysely **0.29.7**, Vite **8.3.4**, Rolldown **1.2.14**, Wrangler **4.151.3** and Node **24.19.0**. This proves local workerd rendering, settings, suppression, disable and descriptor removal; hosted deployment and Cloudflare browser navigation are unverified. ClientRouter remains excluded on both hosts.
+| Host | Adapter | Verified locally |
+| --- | --- | --- |
+| Node | `@astrojs/node` 11.2.1 | SQLite, settings, page rendering, cache invalidation and removal |
+| Cloudflare | `@astrojs/cloudflare` 14.4.11 | Local workerd, D1, settings, page rendering and removal |
+
+Use full-document navigation. Our previous Astro ClientRouter check recorded an extra pageview for the old route. ClientRouter and hosted Cloudflare deployments remain unverified for this build.
 
 For that Cloudflare build, preserve server module execution order in the host's existing Astro configuration:
 
@@ -26,7 +31,7 @@ vite: {
 }
 ```
 
-Without this setting, the tested bundler splits Kysely into circularly importing chunks and initializes `ImmediateValueTransformer` before its superclass, producing HTTP 500 before plugin execution. [Rolldown's native execution-order option](https://rolldown.rs/reference/OutputOptions.strictExecutionOrder) fixes this without changing the tracker or dependency versions. It adds server initialization wrappers and increases the server bundle size; scoping it to `ssr` leaves browser bundles unchanged. Merge this into existing `vite` settings, rebuild and restart the host. Other dependency combinations are unverified.
+[Strict execution order](https://rolldown.rs/reference/OutputOptions.strictExecutionOrder) keeps Kysely’s server modules in initialization order. Earlier builds without it could return HTTP 500 before the plugin ran. Keep the setting under `ssr` to leave browser bundles unchanged.
 
 ## Get started
 

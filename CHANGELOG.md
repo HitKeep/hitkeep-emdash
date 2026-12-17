@@ -5,5 +5,5 @@
 - Native generated settings and one asynchronous external tracker fragment.
 - HTTPS validation, disabled defaults, admin/preview/edit exclusions.
 - Source installation and local packaged checks for Node and Cloudflare workerd.
-- Exact EmDash 1.3.1 support; optional ClientRouter excluded.
+- Exact EmDash 1.8.0 support; optional ClientRouter excluded.
 - No npm publication, registry listing or stable release claim.
