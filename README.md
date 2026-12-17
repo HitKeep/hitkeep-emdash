@@ -1,6 +1,6 @@
 # HitKeep for EmDash
 
-Native source candidate that adds HitKeep's existing asynchronous `hk.js` tracker through EmDash's generated settings and `EmDashHead`. Disabled until an administrator enables it. No credentials, analytics backend, dashboard or tracker copy are included.
+This native EmDash plugin loads [HitKeep’s tracker](https://hitkeep.com/guides/tracking/tracker-architecture/) through `EmDashHead` after an administrator enables it. EmDash stores the settings. HitKeep handles collection and reports.
 
 Source is available at [HitKeep/hitkeep-emdash](https://github.com/HitKeep/hitkeep-emdash). `@hitkeep/emdash` is the local manifest name; the npm package remains private and unpublished, and npm scope ownership and availability have not been verified. It is **not** an EmDash sandboxed registry plugin: executable page fragments require trusted native installation.
 
@@ -28,7 +28,7 @@ vite: {
 
 Without this setting, the tested bundler splits Kysely into circularly importing chunks and initializes `ImmediateValueTransformer` before its superclass, producing HTTP 500 before plugin execution. [Rolldown's native execution-order option](https://rolldown.rs/reference/OutputOptions.strictExecutionOrder) fixes this without changing the tracker or dependency versions. It adds server initialization wrappers and increases the server bundle size; scoping it to `ssr` leaves browser bundles unchanged. Merge this into existing `vite` settings, rebuild and restart the host. Other dependency combinations are unverified.
 
-## Install locally
+## Get started
 
 Clone the source and build a local artifact (no npm registry installation is available):
 
@@ -112,7 +112,11 @@ Fixtures have synthetic-identity settings and cache-purge routes for local tests
 
 Browser checks use `ego-browser` and the unmodified official tracker, with all collection traffic addressed to `.invalid` and blocked locally. The browser driver captures the real tracker through an instrumented successful `sendBeacon` transport, so no analytics are transmitted. Default checks force full-document link navigation; pass `clientNavigation:true` to reproduce the excluded ClientRouter failure. Run through the API shown in `tests/browser.mjs` with a current ego task space, a running Node fixture, and an official `hk.js` file downloaded to a temporary path. The package never bundles that file. The fixture's consent route only proves the absence of automatic requests; a real CMP grant/revoke lifecycle remains a deployment acceptance gate.
 
-## Sources and documentation impact
+## Contributing
+
+We welcome [AI-assisted contributions](https://github.com/HitKeep/.github/blob/main/CONTRIBUTING.md). Run the [checks for your host](#reproduce-checks), name the host and EmDash version, and show that public pages load the tracker only once.
+
+## References
 
 - [Native authoring](https://docs.emdashcms.com/plugins/creating-native-plugins/your-first-native-plugin/)
 - [Generated settings](https://docs.emdashcms.com/plugins/creating-native-plugins/react-admin/)
