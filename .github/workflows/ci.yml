@@ -1,0 +1,50 @@
+name: EmDash host checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      tracker_commit:
+        description: Public HitKeep commit (40 hex characters)
+        required: true
+      tracker_sha256:
+        description: SHA-256 of the expected hk.js
+        required: true
+permissions:
+  contents: read
+jobs:
+  host:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        host: [node, cloudflare]
+    env:
+      ASTRO_TELEMETRY_DISABLED: "1"
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.22.3
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm test
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          repository: HitKeep/hitkeep
+          ref: ${{ inputs.tracker_commit }}
+          path: artifacts/core
+          sparse-checkout: frontend/dashboard/src/tracker
+          persist-credentials: false
+      - name: Build pinned hk.js
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          TRACKER_COMMIT: ${{ inputs.tracker_commit }}
+          TRACKER_SHA256: ${{ inputs.tracker_sha256 }}
+        run: |
+          bash tests/build-tracker.sh artifacts/core "$TRACKER_COMMIT" "$TRACKER_SHA256"
+          echo 'HITKEEP_TRACKER=artifacts/hk.js' >> "$GITHUB_ENV"
+      - run: npm run test:hosts -- ${{ matrix.host }}

@@ -13,7 +13,7 @@ The plugin pins EmDash **1.8.0**. Both local fixtures use Astro **7.5.2**, `@ast
 | Node | `@astrojs/node` 11.2.1 | SQLite, settings, page rendering, cache invalidation and removal |
 | Cloudflare | `@astrojs/cloudflare` 14.4.11 | Local workerd, D1, settings, page rendering and removal |
 
-Use full-document navigation. Our previous Astro ClientRouter check recorded an extra pageview for the old route. ClientRouter and hosted Cloudflare deployments remain unverified for this build.
+Use full-document navigation with HitKeep 2.22.1. With Astro ClientRouter, a state update on the same URL after a long dwell can send another pageview for the previous route. Keep the two-view browser assertion enabled when qualifying a replacement tracker. Hosted Cloudflare deployments remain unverified.
 
 For that Cloudflare build, preserve server module execution order in the host's existing Astro configuration:
 
@@ -115,7 +115,23 @@ The host runner packs the artifact, installs it into the selected fixture, build
 
 Fixtures have synthetic-identity settings and cache-purge routes for local tests. **Never deploy these fixtures.** They are excluded from the npm artifact. Role tests exercise EmDash's real authorization handler with synthetic identities; they do not replace real passkey/session acceptance.
 
-Browser checks use `ego-browser` and the unmodified official tracker, with all collection traffic addressed to `.invalid` and blocked locally. The browser driver captures the real tracker through an instrumented successful `sendBeacon` transport, so no analytics are transmitted. Default checks force full-document link navigation; pass `clientNavigation:true` to reproduce the excluded ClientRouter failure. Run through the API shown in `tests/browser.mjs` with a current ego task space, a running Node fixture, and an official `hk.js` file downloaded to a temporary path. The package never bundles that file. The fixture's consent route only proves the absence of automatic requests; a real CMP grant/revoke lifecycle remains a deployment acceptance gate.
+Push and pull-request checks exercise both packaged hosts and the Blob/string beacon fixture. Manual CI additionally accepts a public HitKeep commit and the SHA-256 of the compiled tracker. It uses the URL from each rendered host and simulates a hidden page and a delayed same-URL history update before navigation. The package excludes the tracker.
+
+The local candidate used `tracker_commit=fe8768472509c327357d60c1e367e5028e35b290` and `tracker_sha256=1ff36fc3d9125ab376421f78b55d954c6b475af37ba9b3e6e4f8642fba820e49`. Use these inputs in manual CI once the commit is public, or supply the reviewed release commit and corresponding digest. To reproduce locally, set those two variables and run
+
+```sh
+bash tests/build-tracker.sh /path/to/hitkeep "$tracker_commit" "$tracker_sha256"
+HITKEEP_TRACKER=artifacts/hk.js npm run test:hosts -- node
+HITKEEP_TRACKER=artifacts/hk.js npm run test:hosts -- cloudflare
+```
+
+For real browser checks, append `--serve` to a host command and use its printed loopback URL. In `ego-browser nodejs`, import `checkBrowser` from the absolute path to `tests/browser.mjs`. Pass a page from your task space, the URL, and absolute paths for the tracker and report.
+
+```js
+await checkBrowser({page, base, trackerPath, reportPath, clientNavigation: false});
+```
+
+The driver fulfills `hk.js` locally, blocks collection to `.invalid` and records synthetic beacon sends. It requires one pageview each for `/` and `/de/second`, and checks hidden-page visibility samples separately by page ID. It also checks DNT, opt-out, blocked scripts, offline rendering and a consent route without automatic requests. Repeat with `clientNavigation: true` to detect duplicate views on Astro navigation. Press Enter in the host terminal to finish the removal checks. A real CMP grant and revocation lifecycle still requires deployment testing.
 
 ## Contributing
 

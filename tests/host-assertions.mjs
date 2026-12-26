@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {checkTracker} from './tracker.mjs';
 export async function checkHost(base) {
  const get = async path => {const response=await fetch(base+path);return {status:response.status,html:await response.text(),headers:Object.fromEntries(response.headers)}};
  const settings = async (body) => {const response=await fetch(base+'/fixture/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return {status:response.status,data:await response.json()}};
@@ -23,6 +24,10 @@ export async function checkHost(base) {
   assert.equal(scripts((await get('/')).html).length,0,baseUrl);
  }
  await settings({values:{enabled:true,baseUrl:'https://analytics.invalid/prefix'}});
+ if (process.env.HITKEEP_TRACKER) {
+  const [script] = scripts((await get('/')).html);
+  await checkTracker(script.match(/src="([^"]+)"/)[1], process.env.HITKEEP_TRACKER);
+ }
  assert.equal(scripts((await get('/cached')).html).length,1);
  await settings({values:{enabled:false}});
  assert.equal(scripts((await get('/')).html).length,0);
