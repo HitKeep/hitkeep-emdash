@@ -7,7 +7,7 @@ import {createServer} from 'node:net';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {checkHost} from './host-assertions.mjs';
+import {checkHost, checkPackedPlugin} from './host-assertions.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const host=process.argv[2] ?? 'node';
 assert.ok(['node','cloudflare'].includes(host));
@@ -22,6 +22,10 @@ async function command(args,name,env={},directory=cwd) {
  assert.equal(code,0,name+' failed; see '+path.join(logs,name+'.log'));
 }
 await command(['npm','pack','--json'],'pack',{},root);
+const {version}=JSON.parse(await fs.readFile(path.join(root,'package.json'),'utf8'));
+const name=`hitkeep-emdash-${version}.tgz`;
+const lock=JSON.parse(await fs.readFile(path.join(cwd,'package-lock.json'),'utf8'));
+checkPackedPlugin(lock,name,await fs.readFile(path.join(root,name)));
 await command(['npm','ci','--ignore-scripts','--no-audit','--no-fund'],'install');
 await command(['npm','run','build'],'build');
 const socket=createServer();await new Promise(r=>socket.listen(0,'::1',r));const port=socket.address().port;await new Promise(r=>socket.close(r));
