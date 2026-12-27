@@ -6,14 +6,14 @@ Source is available at [HitKeep/hitkeep-emdash](https://github.com/HitKeep/hitke
 
 ## Compatibility
 
-The plugin pins EmDash **1.8.0**. Both local fixtures use Astro **7.5.2**, `@astrojs/react` **7.1.10**, React **19.3.1** and Node **24.22.3**.
+The plugin pins EmDash **1.8.0**. The locked Astro build requires Node **22.23.4** or later. Both local fixtures use Astro **7.5.2**, `@astrojs/react` **7.1.10**, React **19.3.1** and Node **24.22.3**.
 
 | Host | Adapter | Verified locally |
 | --- | --- | --- |
 | Node | `@astrojs/node` 11.2.1 | SQLite, settings, page rendering, cache invalidation and removal |
 | Cloudflare | `@astrojs/cloudflare` 14.4.11 | Local workerd, D1, settings, page rendering and removal |
 
-Use full-document navigation with HitKeep 2.22.1. With Astro ClientRouter, a state update on the same URL after a long dwell can send another pageview for the previous route. Keep the two-view browser assertion enabled when qualifying a replacement tracker. Hosted Cloudflare deployments remain unverified.
+Use full-document navigation with HitKeep 2.22.1 and 2.22.2. With Astro ClientRouter, a state update on the same URL after a long dwell can send another pageview for the previous route. Keep the two-view browser assertion enabled when qualifying a replacement tracker. Hosted Cloudflare deployments remain unverified.
 
 For that Cloudflare build, preserve server module execution order in the host's existing Astro configuration:
 
@@ -154,6 +154,6 @@ We welcome [AI-assisted contributions](https://github.com/HitKeep/.github/blob/m
 - [Route caching](https://docs.emdashcms.com/deployment/route-caching/)
 - [Cloudflare host configuration](https://docs.emdashcms.com/deployment/cloudflare/)
 - [HitKeep tracker behavior](https://hitkeep.com/guides/tracking/tracker-architecture/)
-- [Official hosted tracker URL](https://hitkeep.com/guides/integrations/wordpress/)
+- [EmDash installation and verification guide](https://hitkeep.com/guides/integrations/emdash/)
 
-A maintainer still needs to apply this installation, privacy, theme-seam and removal guidance to the dedicated public EmDash integration guide. GitHub source availability does not imply npm publication, a registry listing, a stable release or full production acceptance.
+GitHub source availability does not imply npm publication, a registry listing, a stable release or full production acceptance.
