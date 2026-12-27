@@ -34,9 +34,11 @@ export async function checkHost(base) {
   assert.equal(scripts((await get('/')).html).length,0,baseUrl);
  }
  await settings({values:{enabled:true,baseUrl:'https://analytics.invalid/prefix'}});
- if (process.env.HITKEEP_TRACKER) {
+ const {HITKEEP_TRACKER: tracker, HITKEEP_TRACKER_SHA256: sha256, HITKEEP_TRACKER_VERSION: version} = process.env;
+ if (process.env.GITHUB_EVENT_NAME === 'workflow_dispatch') assert.ok(tracker && sha256 && version);
+ if (tracker) {
   const [script] = scripts((await get('/')).html);
-  await checkTracker(script.match(/src="([^"]+)"/)[1], process.env.HITKEEP_TRACKER);
+  await checkTracker(script.match(/src="([^"]+)"/)[1], tracker, {sha256, version});
  }
  assert.equal(scripts((await get('/cached')).html).length,1);
  await settings({values:{enabled:false}});

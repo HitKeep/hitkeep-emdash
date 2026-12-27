@@ -9,7 +9,7 @@ on:
         description: Public HitKeep commit (40 hex characters)
         required: true
       tracker_sha256:
-        description: SHA-256 of the expected hk.js
+        description: SHA-256 of public/hk.js from the verified HitKeep source release
         required: true
 permissions:
   contents: read
@@ -46,6 +46,14 @@ jobs:
           TRACKER_COMMIT: ${{ inputs.tracker_commit }}
           TRACKER_SHA256: ${{ inputs.tracker_sha256 }}
         run: |
+          test "$(git -C artifacts/core rev-parse HEAD)" = "$TRACKER_COMMIT"
           bash tests/build-tracker.sh artifacts/core "$TRACKER_COMMIT" "$TRACKER_SHA256"
-          echo 'HITKEEP_TRACKER=artifacts/hk.js' >> "$GITHUB_ENV"
+          # Cone-mode sparse checkout includes root files, including the release manifest.
+          version=$(node -p "require('./artifacts/core/.release-please-manifest.json')['.']")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          {
+            echo 'HITKEEP_TRACKER=artifacts/hk.js'
+            echo "HITKEEP_TRACKER_VERSION=$version"
+            echo "HITKEEP_TRACKER_SHA256=$TRACKER_SHA256"
+          } >> "$GITHUB_ENV"
       - run: npm run test:hosts -- ${{ matrix.host }}
