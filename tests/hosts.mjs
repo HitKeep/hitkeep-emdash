@@ -22,7 +22,7 @@ async function command(args,name,env={},directory=cwd) {
  assert.equal(code,0,name+' failed; see '+path.join(logs,name+'.log'));
 }
 await command(['npm','pack','--json'],'pack',{},root);
-await command(['npm','install','--ignore-scripts','../../hitkeep-emdash-0.1.0.tgz'],'install');
+await command(['npm','ci','--ignore-scripts','--no-audit','--no-fund'],'install');
 await command(['npm','run','build'],'build');
 const socket=createServer();await new Promise(r=>socket.listen(0,'::1',r));const port=socket.address().port;await new Promise(r=>socket.close(r));
 let child;
@@ -42,6 +42,11 @@ async function start(name) {
 async function stop() {if(child?.exitCode===null) {const exited=once(child,'exit');process.kill(-child.pid,'SIGTERM');await exited;}}
 try {
  const base=await start('runtime');const result=await checkHost(base);
+ if (process.argv.includes('--serve')) {
+  console.log('Browser fixture:',base,'Press Enter after the browser checks.');
+  await once(process.stdin,'data');
+  process.stdin.pause();
+ }
  if(host==='node') {
   assert.equal(result.cachedAfterDisable,1);
   await result.settings({values:{enabled:false}});

@@ -8,7 +8,9 @@ function trackerUrl(value: unknown): string | null {
   try {
     const url = new URL(value);
     if (!url.hostname) return null;
-    return `${url.origin}${url.pathname.replace(/\/+$/, "")}/hk.js`;
+    const prefix = url.pathname.replace(/\/+$/, "");
+    if (prefix.endsWith("/hk.js")) return null;
+    return `${url.origin}${prefix}/hk.js`;
   } catch {
     return null;
   }
@@ -22,7 +24,7 @@ export function createPlugin() {
     admin: {
       settingsSchema: {
         enabled: { type: "boolean", label: "Enable HitKeep", default: false, description: "Load the cookieless HitKeep tracker on public pages. Keep disabled when consent must precede loading." },
-        baseUrl: { type: "url", label: "HitKeep base URL", default: "", placeholder: "https://analytics.example.com", description: "Absolute HTTPS origin, optionally with a deployment prefix. No credentials, query, fragment or script filename. Invalid values load nothing." },
+        baseUrl: { type: "url", label: "HitKeep base URL", default: "", placeholder: "https://analytics.example.com", description: "Enter the HTTPS base URL with any deployment prefix. Remove the final /hk.js from a copied tracker URL. Omit credentials, queries and fragments. Invalid values load nothing." },
       },
     },
     hooks: {
