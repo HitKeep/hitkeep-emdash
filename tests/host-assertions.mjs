@@ -1,5 +1,15 @@
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {checkTracker} from './tracker.mjs';
+
+// npm ci can restore an older package from its cache when the filename is unchanged.
+export function checkPackedPlugin(lock, name, bytes) {
+  const entry = lock.packages['node_modules/@hitkeep/emdash'];
+  assert.equal(entry?.resolved, 'file:../../' + name, 'Fixture lock must select the packed tarball');
+  assert.equal(entry.integrity, 'sha512-' + createHash('sha512').update(bytes).digest('base64'),
+    'Refresh the packed plugin integrity in both fixture locks');
+}
+
 export async function checkHost(base) {
  const get = async path => {const response=await fetch(base+path);return {status:response.status,html:await response.text(),headers:Object.fromEntries(response.headers)}};
  const settings = async (body) => {const response=await fetch(base+'/fixture/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return {status:response.status,data:await response.json()}};
