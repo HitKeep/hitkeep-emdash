@@ -30,6 +30,15 @@ test('invalid configuration fails closed at the fragment boundary', async () => 
     assert.equal(await fragment({enabled:true,baseUrl}), null, String(baseUrl));
   }
 });
+test('a pasted tracker URL loads no script', async () => {
+  for (const baseUrl of ['/hk.js', 'https://example.test/hk.js', 'https://example.test/Prefix/hk.js', 'https://example.test/Prefix//hk.js///', 'https://example.test/hk.js?v=1', 'https://example.test/hk.js#fragment']) {
+    assert.equal(await fragment({enabled:true,baseUrl}), null, baseUrl);
+  }
+});
+test('only the final hk.js path segment is reserved', async () => {
+  const baseUrl = 'https://example.test/Stats//hk.js/sales-hk.js';
+  assert.equal((await fragment({enabled:true,baseUrl:baseUrl+'///'})).src, baseUrl+'/hk.js');
+});
 test('valid root, trailing slash and custom host resolve only hk.js', async () => {
   for (const [baseUrl,src] of [['https://analytics.example.com','https://analytics.example.com/hk.js'],['https://analytics.example.com/a/','https://analytics.example.com/a/hk.js'],['https://custom.example.com:8443/a-b_2/v1.0','https://custom.example.com:8443/a-b_2/v1.0/hk.js']]) {
     assert.equal((await fragment({enabled:true,baseUrl})).src, src);

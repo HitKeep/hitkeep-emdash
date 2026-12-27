@@ -77,7 +77,7 @@ The URL must be absolute HTTPS, without credentials, whitespace, controls, marku
 - `https://analytics.example.com/analytics/` → `https://analytics.example.com/analytics/hk.js`
 - A verified custom tracking host works the same way.
 
-Enter a base URL, not a script filename. Invalid configuration loads nothing and leaves page rendering intact. URL validation happens again when rendering; EmDash's generic URL form validation is less restrictive. The server never fetches the configured URL. Verify spelling and ownership: enabling this setting trusts that origin to execute JavaScript on your public pages.
+If you copied the tracker URL, remove the final `/hk.js` and any query string. EmDash may save a URL that the plugin rejects when rendering. An invalid URL leaves the page usable and loads no tracker. The server never fetches the configured URL. Verify the spelling and ownership of the host before enabling it. Its scripts will run on your public pages.
 
 Remove any manual tracker snippet or tag-manager installation before enabling the plugin. The stable fragment key deduplicates native contributions within one head placement; it cannot discover a separately written theme or tag-manager script. Render `EmDashHead` once per document.
 
@@ -111,13 +111,22 @@ npm run test:hosts -- node
 npm run test:hosts -- cloudflare
 ```
 
-The host runner packs the artifact, installs it into the selected fixture, builds and starts it locally, then exercises real EmDash settings handlers, SQLite/D1 runtime, theme insertion, disabled/default/invalid values, permissions, language routes and preview/edit URLs. Both hosts prove descriptor removal. Node additionally proves stale route-cache retention and invalidation; the Cloudflare fixture does not enable an HTML route cache.
+After changing a packaged file, rebuild the tarball and refresh its integrity in both fixture locks. Review the lockfile diffs before committing. Each host installs the locked candidate with `npm ci`.
+
+```sh
+npm pack
+for host in node cloudflare; do
+  (cd "fixtures/$host" && npm install --package-lock-only --ignore-scripts ../../hitkeep-emdash-0.1.0.tgz)
+done
+```
+
+The host runner packs the artifact, installs it into the selected fixture, builds and starts it locally, then exercises real EmDash settings handlers, SQLite/D1 runtime, theme insertion, disabled/default/invalid values, permissions, language routes and preview/edit URLs. Both hosts test descriptor removal. The Node fixture also verifies cached HTML before and after a purge. The Cloudflare fixture has no HTML route cache.
 
 Fixtures have synthetic-identity settings and cache-purge routes for local tests. **Never deploy these fixtures.** They are excluded from the npm artifact. Role tests exercise EmDash's real authorization handler with synthetic identities; they do not replace real passkey/session acceptance.
 
 Push and pull-request checks exercise both packaged hosts and the Blob/string beacon fixture. Manual CI additionally accepts a public HitKeep commit and the SHA-256 of the compiled tracker. It uses the URL from each rendered host and simulates a hidden page and a delayed same-URL history update before navigation. The package excludes the tracker.
 
-The local candidate used `tracker_commit=fe8768472509c327357d60c1e367e5028e35b290` and `tracker_sha256=1ff36fc3d9125ab376421f78b55d954c6b475af37ba9b3e6e4f8642fba820e49`. Use these inputs in manual CI once the commit is public, or supply the reviewed release commit and corresponding digest. To reproduce locally, set those two variables and run
+Set `tracker_commit` to the full public HitKeep commit and `tracker_sha256` to the digest of the reviewed tracker build. To repeat the check locally, run these commands.
 
 ```sh
 bash tests/build-tracker.sh /path/to/hitkeep "$tracker_commit" "$tracker_sha256"

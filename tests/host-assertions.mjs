@@ -19,7 +19,7 @@ export async function checkHost(base) {
   }
  }
  for(const path of ['/missing-head','/consent','/?_preview=invalid','/?_edit=false','/_emdash/admin']) assert.equal(scripts((await get(path)).html).length,0,path);
- for(const baseUrl of ['http://analytics.invalid','https://user:secret@analytics.invalid','https://analytics.invalid?x=1','https://analytics.invalid/#x','https://analytics.invalid/../secret']) {
+ for(const baseUrl of ['https://analytics.invalid/prefix/hk.js','http://analytics.invalid','https://user:secret@analytics.invalid','https://analytics.invalid?x=1','https://analytics.invalid/#x','https://analytics.invalid/../secret']) {
   await settings({values:{enabled:true,baseUrl}});
   assert.equal(scripts((await get('/')).html).length,0,baseUrl);
  }
