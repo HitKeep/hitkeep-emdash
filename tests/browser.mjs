@@ -2,10 +2,13 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {captureBeacon, checkNavigation} from './beacons.mjs';
-export async function checkBrowser({page,base,trackerPath,reportPath,clientNavigation=false}) {
+import {readTracker} from './tracker.mjs';
+export async function checkBrowser({page,base,trackerPath,reportPath,clientNavigation=false,expected}) {
+ const {bytes,digest}=await readTracker(trackerPath,expected);
+ const version=expected?.version;
  await fetch(base+'/fixture/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({values:{enabled:true,baseUrl:'https://analytics.invalid/prefix'}})});
- const body=(await fs.readFile(trackerPath)).toString('base64');
- const report={};let requests=[],failures=[];
+ const body=bytes.toString('base64');
+ const report={trackerSha256:digest,trackerVersion:version};let requests=[],failures=[];
  await page.cdp('Network.enable');
  await page.cdp('Network.setBlockedURLs',{urls:['https://analytics.invalid/*ingest*']});
  await page.cdp('Fetch.enable',{patterns:[{urlPattern:'https://analytics.invalid/*hk.js',requestStage:'Request'}]});
@@ -46,12 +49,22 @@ export async function checkBrowser({page,base,trackerPath,reportPath,clientNavig
   await page.snapshot();
   if(!clientNavigation) await page.evaluate(()=>document.querySelector('a[href="/de/second"]').setAttribute('data-astro-reload',''));
   await page.snapshot();
+  // A state-only write must remain silent beyond the tracker’s short deduplication window.
+  if(clientNavigation) await new Promise(resolve=>setTimeout(resolve,2000));
   await page.click('a[href="/de/second"]');await page.waitForURL(base+'/de/second');await drain();
   assert.equal(await page.evaluate(()=>Boolean(window.fixtureMarker)),clientNavigation);
   await page.waitForFunction(()=>window.fixtureSends?.some(x=>x.payload?.path==='/de/second'),undefined,{timeout:5000});
   assert.equal(await page.evaluate(()=>[...document.scripts].filter(x=>x.src.includes('/hk.js')).length),1);
   const sends=await page.evaluate(()=>window.fixtureSends);
-  report.navigation={mode:clientNavigation?'ClientRouter':'full document',...checkNavigation(clientNavigation?sends:[...initial,...sends])};
+  report.navigation={mode:clientNavigation?'ClientRouter':'full document',...checkNavigation(clientNavigation?sends:[...initial,...sends],{version})};
+  if(clientNavigation) {
+   await page.evaluate(()=>window.history.back());
+   await page.waitForURL(base+'/');await drain();
+   assert.equal(await page.evaluate(()=>Boolean(window.fixtureMarker)),true);
+   await page.waitForFunction(()=>window.fixtureSends.filter(x=>x.payload?.path==='/').length>=2,undefined,{timeout:5000});
+   assert.equal(await page.evaluate(()=>[...document.scripts].filter(x=>x.src.includes('/hk.js')).length),1);
+   report.back=checkNavigation(await page.evaluate(()=>window.fixtureSends),{version,back:true});
+  }
   await page.cdp('Page.removeScriptToEvaluateOnNewDocument',{identifier:activeScript});
   activeScript=null;
   for(const [name,source] of [['dnt','Object.defineProperty(navigator,"doNotTrack",{get:()=>"1",configurable:true});localStorage.setItem("hk_ignore","false");'],['optout','Object.defineProperty(navigator,"doNotTrack",{get:()=>"0",configurable:true});localStorage.setItem("hk_ignore","true");']]) {
