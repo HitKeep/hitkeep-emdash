@@ -46,17 +46,19 @@ async function start(name) {
 async function stop() {if(child?.exitCode===null) {const exited=once(child,'exit');process.kill(-child.pid,'SIGTERM');await exited;}}
 try {
  const base=await start('runtime');const result=await checkHost(base);
- if (process.argv.includes('--serve')) {
-  console.log('Browser fixture:',base,'Press Enter after the browser checks.');
-  await once(process.stdin,'data');
-  process.stdin.pause();
- }
+ // Run the cache check before a browser session can outlast the route's five-minute TTL.
  if(host==='node') {
   assert.equal(result.cachedAfterDisable,1);
   await result.settings({values:{enabled:false}});
   assert.equal(result.scripts((await result.get('/cached')).html).length,1);
   assert.equal((await fetch(base+'/fixture/purge',{method:'POST'})).status,200);
   assert.equal(result.scripts((await result.get('/cached')).html).length,0);
+ }
+ if (process.argv.includes('--serve')) {
+  if(host==='node') assert.equal((await result.settings({values:{enabled:true}})).status,200);
+  console.log('Browser fixture:',base,'Press Enter after the browser checks.');
+  await once(process.stdin,'data');
+  process.stdin.pause();
  }
  await stop();
  await command(['npm','run','build'],'removed-build',{FIXTURE_UNINSTALLED:'1'});
