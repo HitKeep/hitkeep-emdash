@@ -7,7 +7,7 @@ digest=${3:?SHA-256 of compiled tracker}
 mkdir -p artifacts
 work=$(mktemp -d artifacts/tracker.XXXXXX)
 trap 'rm -rf -- "$work"' EXIT
-git -C "$repo" archive "$commit" frontend/dashboard/src/tracker | tar -xf - -C "$work"
+git -C "$repo" archive "$commit" frontend/dashboard/tsconfig.json frontend/dashboard/src/tracker | tar -xf - -C "$work"
 node_modules/.bin/esbuild "$work/frontend/dashboard/src/tracker/index.ts" --bundle --minify --outfile="$work/hk.js"
 printf '%s  %s\n' "$digest" "$work/hk.js" | sha256sum --check -
 mv "$work/hk.js" artifacts/hk.js
